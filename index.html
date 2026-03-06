@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Nhân sự - Live Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .modal-active { display: flex !important; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans">
+
+    <div class="fixed left-0 top-0 h-full w-64 bg-slate-900 text-white p-6 shadow-2xl">
+        <div class="flex items-center mb-10">
+            <div class="w-10 h-10 bg-indigo-500 rounded-lg flex items-center justify-center mr-3">
+                <i class="fas fa-bolt text-xl"></i>
+            </div>
+            <h1 class="text-xl font-bold tracking-wider">HR PRO v1.0</h1>
+        </div>
+        <nav class="space-y-2">
+            <button onclick="switchSection('employees')" id="nav-employees" class="w-full text-left flex items-center p-3 bg-indigo-600 rounded-xl transition shadow-md">
+                <i class="fas fa-address-book w-6"></i> Hồ sơ nhân viên
+            </button>
+            <button onclick="switchSection('recruitment')" id="nav-recruitment" class="w-full text-left flex items-center p-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition">
+                <i class="fas fa-user-plus w-6"></i> Tuyển dụng
+            </button>
+            <button onclick="switchSection('attendance')" id="nav-attendance" class="w-full text-left flex items-center p-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition">
+                <i class="fas fa-calendar-alt w-6"></i> Chấm công
+            </button>
+        </nav>
+    </div>
+
+    <div class="ml-64 p-10">
+        <!-- Top bar: greeting + user info -->
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <p id="greeting" class="text-slate-500 text-sm">Chào mừng bạn đến với HR PRO</p>
+                <h2 id="sectionTitle" class="text-3xl font-bold text-slate-800">Quản lý Hồ sơ</h2>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div id="currentUserInfo" class="text-right text-sm text-slate-300">
+                    <div class="font-semibold text-white" id="currentUserName">Chưa đăng nhập</div>
+                    <div id="currentUserRole">—</div>
+                </div>
+                <button id="loginBtn" onclick="openLoginModal()" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-semibold">
+                    Đăng nhập
+                </button>
+                <button id="logoutBtn" onclick="logout()" class="hidden bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-xl text-sm font-semibold">
+                    Đăng xuất
+                </button>
+            </div>
+        </div>
+
+        <!-- Section: Employees -->
+        <div id="section-employees">
+            <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+                <div class="flex-1 flex flex-col md:flex-row md:items-center gap-3">
+                    <div class="relative flex-1">
+                        <input id="searchInput" type="text" placeholder="Tìm theo tên hoặc mã nhân viên..." class="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <span class="absolute left-3 top-2.5 text-slate-400">
+                            <i class="fas fa-search"></i>
+                        </span>
+                    </div>
+                    <div>
+                        <select id="filterDept" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none">
+                            <option value="">Tất cả phòng ban</option>
+                            <option value="Kỹ thuật">Kỹ thuật</option>
+                            <option value="Nhân sự">Nhân sự</option>
+                            <option value="Kế toán">Kế toán</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select id="pageSize" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none">
+                            <option value="5">5 / trang</option>
+                            <option value="10" selected>10 / trang</option>
+                            <option value="20">20 / trang</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="addEmployeeBtn" onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl transition transform hover:scale-105 shadow-lg flex items-center font-semibold disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fas fa-plus mr-2"></i> Thêm nhân viên
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                        <tr>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Mã NV</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Họ và Tên</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Phòng ban</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Trạng thái</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employeeTableBody" class="divide-y divide-slate-100">
+                    </tbody>
+                </table>
+                <div class="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500">
+                    <div id="paginationInfo">Hiển thị 0 nhân viên</div>
+                    <div class="space-x-2">
+                        <button id="prevPageBtn" onclick="changePage(-1)" class="px-3 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                            Trước
+                        </button>
+                        <button id="nextPageBtn" onclick="changePage(1)" class="px-3 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                            Sau
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section: Recruitment -->
+        <div id="section-recruitment" class="hidden">
+            <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+                <div class="flex-1 flex flex-col md:flex-row md:items-center gap-3">
+                    <div class="relative flex-1">
+                        <input id="recruitSearch" type="text" placeholder="Tìm theo vị trí, mã JD..." class="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <span class="absolute left-3 top-2.5 text-slate-400">
+                            <i class="fas fa-search"></i>
+                        </span>
+                    </div>
+                    <div>
+                        <select id="recruitFilterDept" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none">
+                            <option value="">Tất cả phòng ban</option>
+                            <option value="Kỹ thuật">Kỹ thuật</option>
+                            <option value="Nhân sự">Nhân sự</option>
+                            <option value="Kế toán">Kế toán</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select id="recruitFilterStatus" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Đang tuyển">Đang tuyển</option>
+                            <option value="Tạm dừng">Tạm dừng</option>
+                            <option value="Đã đóng">Đã đóng</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="addJobBtn" onclick="openRecruitmentModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fas fa-plus mr-2"></i> Tạo vị trí tuyển dụng
+                </button>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                        <tr>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Mã JD</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Vị trí</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Cấp bậc</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Phòng ban</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Số lượng</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Hạn nộp</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Trạng thái</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recruitmentTableBody" class="divide-y divide-slate-100">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section: Attendance -->
+        <div id="section-attendance" class="hidden">
+            <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+                <div class="flex-1 flex flex-col md:flex-row md:items-center gap-3">
+                    <div>
+                        <input id="attFilterDate" type="date" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none">
+                    </div>
+                    <div class="relative flex-1">
+                        <input id="attSearchEmp" type="text" placeholder="Tìm theo mã hoặc tên nhân viên..." class="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <span class="absolute left-3 top-2.5 text-slate-400">
+                            <i class="fas fa-search"></i>
+                        </span>
+                    </div>
+                </div>
+                <button id="addAttendanceBtn" onclick="openAttendanceModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fas fa-plus mr-2"></i> Thêm dòng chấm công
+                </button>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                        <tr>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Ngày</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Mã NV</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Họ và Tên</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Giờ vào</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Giờ ra</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Trạng thái</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Ghi chú</th>
+                            <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceTableBody" class="divide-y divide-slate-100">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="employeeModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl transform transition-all scale-100">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h3 id="modalTitle" class="text-xl font-bold text-slate-800">Thông tin nhân viên</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <form id="employeeForm" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="opacity-100">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Mã nhân viên</label>
+                        <input id="empId" type="text" required class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="NV-01">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Phòng ban</label>
+                        <select id="empDept" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 outline-none">
+                            <option>Kỹ thuật</option>
+                            <option>Nhân sự</option>
+                            <option>Kế toán</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Họ và Tên</label>
+                    <input id="empName" type="text" required class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Nhập tên nhân viên">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Trạng thái</label>
+                    <select id="empStatus" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 outline-none">
+                        <option value="Đang làm">Đang làm</option>
+                        <option value="Nghỉ phép">Nghỉ phép</option>
+                        <option value="Nghỉ việc">Nghỉ việc</option>
+                    </select>
+                </div>
+                <div class="pt-4 flex space-x-3">
+                    <button type="button" onclick="closeModal()" class="flex-1 px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200 transition">Hủy</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 transition">Xác nhận Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- Login modal -->
+    <div id="loginModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl transform transition-all scale-100">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-slate-800">Đăng nhập hệ thống</h3>
+                <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="loginForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tài khoản</label>
+                    <input id="loginUsername" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="admin / hr / time">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Mật khẩu</label>
+                    <input id="loginPassword" type="password" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="••••••">
+                </div>
+                <p class="text-xs text-slate-400">Demo: admin/admin123, hr/hr123, time/time123</p>
+                <div class="pt-2 flex space-x-3">
+                    <button type="button" onclick="closeLoginModal()" class="flex-1 px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200 transition">Hủy</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 transition">Đăng nhập</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Recruitment modal -->
+    <div id="recruitmentModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl transform transition-all scale-100">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h3 id="recruitModalTitle" class="text-xl font-bold text-slate-800">Vị trí tuyển dụng</h3>
+                <button onclick="closeRecruitmentModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="recruitmentForm" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Mã JD</label>
+                        <input id="recruitId" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none" placeholder="Tự sinh nếu bỏ trống">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Phòng ban</label>
+                        <select id="recruitDept" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                            <option value="Kỹ thuật">Kỹ thuật</option>
+                            <option value="Nhân sự">Nhân sự</option>
+                            <option value="Kế toán">Kế toán</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Vị trí</label>
+                    <input id="recruitTitle" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none" placeholder="VD: Backend Developer">
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Cấp bậc</label>
+                        <select id="recruitLevel" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                            <option value="Thực tập">Thực tập</option>
+                            <option value="Nhân viên" selected>Nhân viên</option>
+                            <option value="Trưởng nhóm">Trưởng nhóm</option>
+                            <option value="Quản lý">Quản lý</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Số lượng</label>
+                        <input id="recruitHeadcount" type="number" min="1" value="1" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hạn nộp</label>
+                        <input id="recruitDeadline" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Địa điểm</label>
+                        <input id="recruitLocation" type="text" value="Hà Nội" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Trạng thái</label>
+                        <select id="recruitStatus" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                            <option value="Đang tuyển" selected>Đang tuyển</option>
+                            <option value="Tạm dừng">Tạm dừng</option>
+                            <option value="Đã đóng">Đã đóng</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-4 flex space-x-3">
+                    <button type="button" onclick="closeRecruitmentModal()" class="flex-1 px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200 transition">Hủy</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 transition">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Attendance modal -->
+    <div id="attendanceModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl transform transition-all scale-100">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h3 id="attModalTitle" class="text-xl font-bold text-slate-800">Chấm công</h3>
+                <button onclick="closeAttendanceModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="attendanceForm" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Ngày</label>
+                        <input id="attDate" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nhân viên</label>
+                        <select id="attEmpId" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Giờ vào</label>
+                        <input id="attCheckIn" type="time" value="08:30" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Giờ ra</label>
+                        <input id="attCheckOut" type="time" value="17:30" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Trạng thái</label>
+                        <select id="attStatus" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none">
+                            <option value="Đủ công" selected>Đủ công</option>
+                            <option value="Nghỉ phép">Nghỉ phép</option>
+                            <option value="Nghỉ không phép">Nghỉ không phép</option>
+                            <option value="Đi muộn/Về sớm">Đi muộn/Về sớm</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Ghi chú</label>
+                        <input id="attNote" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none" placeholder="VD: Nghỉ 0.5 ngày chiều">
+                    </div>
+                </div>
+                <div class="pt-4 flex space-x-3">
+                    <button type="button" onclick="closeAttendanceModal()" class="flex-1 px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200 transition">Hủy</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 transition">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        const API_URL = 'http://localhost:3000/api/employees';
+        const LOGIN_URL = 'http://localhost:3000/api/login';
+        const RECRUIT_URL = 'http://localhost:3000/api/recruitments';
+        const ATTEND_URL = 'http://localhost:3000/api/attendance';
+        const IS_LOCALHOST = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        const DEMO_USERS = [
+            { username: 'admin', password: 'admin123', role: 'admin', displayName: 'Quản trị viên' },
+            { username: 'hr', password: 'hr123', role: 'hr', displayName: 'Nhân sự' },
+            { username: 'time', password: 'time123', role: 'timekeeper', displayName: 'Chấm công' }
+        ];
+        let editingId = null;
+        let allEmployees = [];
+        let currentPage = 1;
+        let pageSize = 10;
+        let currentUser = null;
+        let recruitEditingId = null;
+        let allRecruitments = [];
+        let allAttendance = [];
+
+        // ======= Section switching =======
+        function switchSection(section) {
+            document.getElementById('section-employees').classList.add('hidden');
+            document.getElementById('section-recruitment').classList.add('hidden');
+            document.getElementById('section-attendance').classList.add('hidden');
+            document.getElementById('nav-employees').classList.remove('bg-indigo-600', 'text-white');
+            document.getElementById('nav-recruitment').classList.remove('bg-indigo-600', 'text-white');
+            document.getElementById('nav-attendance').classList.remove('bg-indigo-600', 'text-white');
+            document.getElementById('nav-employees').classList.add('text-slate-400');
+            document.getElementById('nav-recruitment').classList.add('text-slate-400');
+            document.getElementById('nav-attendance').classList.add('text-slate-400');
+
+            if (section === 'employees') {
+                document.getElementById('section-employees').classList.remove('hidden');
+                document.getElementById('nav-employees').classList.add('bg-indigo-600', 'text-white');
+                document.getElementById('nav-employees').classList.remove('text-slate-400');
+                document.getElementById('sectionTitle').textContent = 'Quản lý Hồ sơ';
+            } else if (section === 'recruitment') {
+                document.getElementById('section-recruitment').classList.remove('hidden');
+                document.getElementById('nav-recruitment').classList.add('bg-indigo-600', 'text-white');
+                document.getElementById('nav-recruitment').classList.remove('text-slate-400');
+                document.getElementById('sectionTitle').textContent = 'Tuyển dụng';
+            } else if (section === 'attendance') {
+                document.getElementById('section-attendance').classList.remove('hidden');
+                document.getElementById('nav-attendance').classList.add('bg-indigo-600', 'text-white');
+                document.getElementById('nav-attendance').classList.remove('text-slate-400');
+                document.getElementById('sectionTitle').textContent = 'Chấm công';
+            }
+        }
+
+        // ======= Auth / role helpers =======
+        function updateAuthUI() {
+            const nameEl = document.getElementById('currentUserName');
+            const roleEl = document.getElementById('currentUserRole');
+            const loginBtn = document.getElementById('loginBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const addEmployeeBtn = document.getElementById('addEmployeeBtn');
+            const addJobBtn = document.getElementById('addJobBtn');
+            const addAttendanceBtn = document.getElementById('addAttendanceBtn');
+
+            if (currentUser) {
+                nameEl.textContent = currentUser.displayName || currentUser.username;
+                roleEl.textContent = currentUser.role === 'admin' ? 'Quyền: Quản trị viên' :
+                                     currentUser.role === 'hr' ? 'Quyền: Nhân sự' :
+                                     'Quyền: Chấm công';
+                loginBtn.classList.add('hidden');
+                logoutBtn.classList.remove('hidden');
+
+                // Quyền: admin + hr được thêm/sửa nhân viên & tuyển dụng; timekeeper cho chấm công
+                const canManageEmployees = ['admin', 'hr'].includes(currentUser.role);
+                const canManageRecruitment = ['admin', 'hr'].includes(currentUser.role);
+                const canManageAttendance = ['admin', 'timekeeper'].includes(currentUser.role);
+
+                addEmployeeBtn.disabled = !canManageEmployees;
+                addJobBtn.disabled = !canManageRecruitment;
+                addAttendanceBtn.disabled = !canManageAttendance;
+            } else {
+                nameEl.textContent = 'Chưa đăng nhập';
+                roleEl.textContent = '—';
+                loginBtn.classList.remove('hidden');
+                logoutBtn.classList.add('hidden');
+                addEmployeeBtn.disabled = true;
+                addJobBtn.disabled = true;
+                addAttendanceBtn.disabled = true;
+            }
+        }
+
+        function openLoginModal() {
+            document.getElementById('loginModal').classList.remove('hidden');
+        }
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').classList.add('hidden');
+            document.getElementById('loginForm').reset();
+        }
+
+        async function login(username, password) {
+            // Khi chạy trên Vercel / không có backend: kiểm tra local DEMO_USERS
+            if (!IS_LOCALHOST) {
+                const user = DEMO_USERS.find(u => u.username === username && u.password === password);
+                if (!user) {
+                    alert('Sai tài khoản hoặc mật khẩu.');
+                    return;
+                }
+                currentUser = {
+                    username: user.username,
+                    role: user.role,
+                    displayName: user.displayName
+                };
+                localStorage.setItem('hr_user', JSON.stringify(currentUser));
+                updateAuthUI();
+                closeLoginModal();
+                return;
+            }
+
+            // Khi chạy local với server Node
+            try {
+                const res = await fetch(LOGIN_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    alert(data.message || 'Đăng nhập thất bại');
+                    return;
+                }
+                const data = await res.json();
+                currentUser = data;
+                localStorage.setItem('hr_user', JSON.stringify(currentUser));
+                updateAuthUI();
+                closeLoginModal();
+            } catch (error) {
+                console.error('Lỗi đăng nhập:', error);
+                alert('Không kết nối được tới Server đăng nhập.');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('hr_user');
+            updateAuthUI();
+        }
+
+        document.getElementById('loginForm').onsubmit = (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            if (!username || !password) {
+                alert('Vui lòng nhập đầy đủ tài khoản và mật khẩu.');
+                return;
+            }
+            login(username, password);
+        };
+
+        // ======= Employee modal & CRUD =======
+        function openModal(id = null) {
+            const modal = document.getElementById('employeeModal');
+            const title = document.getElementById('modalTitle');
+            const empIdInput = document.getElementById('empId');
+
+            editingId = id;
+            if (editingId) {
+                title.textContent = 'Cập nhật nhân viên';
+                empIdInput.readOnly = true;
+            } else {
+                title.textContent = 'Thêm nhân viên mới';
+                empIdInput.readOnly = false;
+                document.getElementById('employeeForm').reset();
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('modal-active');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('employeeModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('modal-active');
+            document.getElementById('employeeForm').reset();
+            editingId = null;
+        }
+
+        function loadEmployeesFromLocal() {
+            try {
+                const raw = localStorage.getItem('hr_employees') || '[]';
+                allEmployees = JSON.parse(raw);
+            } catch {
+                allEmployees = [];
+            }
+            renderEmployees();
+        }
+
+        function saveEmployeesToLocal() {
+            localStorage.setItem('hr_employees', JSON.stringify(allEmployees));
+        }
+
+        async function loadEmployees() {
+            const tableBody = document.getElementById('employeeTableBody');
+            if (!IS_LOCALHOST) {
+                loadEmployeesFromLocal();
+                return;
+            }
+            try {
+                const response = await fetch(API_URL);
+                const employees = await response.json();
+                allEmployees = employees;
+                renderEmployees();
+            } catch (error) {
+                console.error('Không thể tải danh sách nhân viên:', error);
+                // Fallback: dùng localStorage nếu có
+                loadEmployeesFromLocal();
+            }
+        }
+
+        function renderEmployees() {
+            const tableBody = document.getElementById('employeeTableBody');
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
+            const dept = document.getElementById('filterDept').value;
+            const paginationInfo = document.getElementById('paginationInfo');
+            const prevBtn = document.getElementById('prevPageBtn');
+            const nextBtn = document.getElementById('nextPageBtn');
+
+            let filtered = allEmployees.filter(emp => {
+                const matchSearch =
+                    !search ||
+                    emp.name.toLowerCase().includes(search) ||
+                    emp.id.toLowerCase().includes(search);
+                const matchDept = !dept || emp.dept === dept;
+                return matchSearch && matchDept;
+            });
+
+            const total = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const pageItems = filtered.slice(startIndex, startIndex + pageSize);
+
+            tableBody.innerHTML = '';
+            pageItems.forEach(emp => {
+                    const status = emp.status || 'Đang làm';
+                    const statusColor =
+                        status === 'Đang làm' ? 'bg-emerald-50 text-emerald-700' :
+                        status === 'Nghỉ phép' ? 'bg-amber-50 text-amber-700' :
+                        'bg-rose-50 text-rose-700';
+
+                    tableBody.innerHTML += `
+                        <tr class="border-b hover:bg-slate-50">
+                            <td class="p-4">${emp.id}</td>
+                            <td class="p-4">${emp.name}</td>
+                            <td class="p-4">${emp.dept}</td>
+                            <td class="p-4">
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold ${statusColor}">
+                                    ${status}
+                                </span>
+                            </td>
+                            <td class="p-4 text-center space-x-2">
+                                <button onclick='onEditEmployee(${JSON.stringify(emp.id)})' class="inline-flex items-center px-3 py-1 text-xs rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">
+                                    <i class="fas fa-pen mr-1"></i>Sửa
+                                </button>
+                                <button onclick='onDeleteEmployee(${JSON.stringify(emp.id)})' class="inline-flex items-center px-3 py-1 text-xs rounded-full bg-rose-100 text-rose-700 hover:bg-rose-200">
+                                    <i class="fas fa-trash mr-1"></i>Xóa
+                                </button>
+                            </td>
+                        </tr>`;
+                });
+            paginationInfo.textContent = `Hiển thị ${pageItems.length} / ${total} nhân viên (Trang ${currentPage}/${totalPages})`;
+            prevBtn.disabled = currentPage <= 1;
+            nextBtn.disabled = currentPage >= totalPages;
+        }
+
+        async function onEditEmployee(id) {
+            let emp;
+            if (!IS_LOCALHOST) {
+                emp = allEmployees.find(e => e.id === id);
+            } else {
+                try {
+                    const response = await fetch(API_URL);
+                    const employees = await response.json();
+                    emp = employees.find(e => e.id === id);
+                } catch (error) {
+                    console.error('Không thể tải thông tin nhân viên:', error);
+                }
+            }
+            if (!emp) return;
+
+            document.getElementById('empId').value = emp.id;
+            document.getElementById('empName').value = emp.name;
+            document.getElementById('empDept').value = emp.dept;
+            document.getElementById('empStatus').value = emp.status || 'Đang làm';
+
+            openModal(id);
+        }
+
+        async function onDeleteEmployee(id) {
+            if (!confirm('Bạn chắc chắn muốn xóa nhân viên này?')) return;
+            if (!IS_LOCALHOST) {
+                allEmployees = allEmployees.filter(e => e.id !== id);
+                saveEmployeesToLocal();
+                renderEmployees();
+                return;
+            }
+            try {
+                const res = await fetch(`${API_URL}/${encodeURIComponent(id)}`, {
+                    method: 'DELETE'
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    alert(data.message || 'Xóa nhân viên thất bại.');
+                    return;
+                }
+                await loadEmployees();
+            } catch (error) {
+                console.error('Không thể xóa nhân viên:', error);
+                alert('Không thể xóa nhân viên. Vui lòng kiểm tra lại Server.');
+            }
+        }
+
+        document.getElementById('employeeForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const emp = {
+                id: document.getElementById('empId').value.trim(),
+                name: document.getElementById('empName').value.trim(),
+                dept: document.getElementById('empDept').value,
+                status: document.getElementById('empStatus').value
+            };
+
+            if (!emp.id || !emp.name) {
+                alert('Vui lòng nhập đầy đủ Mã nhân viên và Họ tên.');
+                return;
+            }
+
+            // Khi chạy trên Vercel / không có backend: lưu vào localStorage
+            if (!IS_LOCALHOST) {
+                if (editingId) {
+                    const idx = allEmployees.findIndex(e => e.id === editingId);
+                    if (idx !== -1) {
+                        allEmployees[idx] = emp;
+                    }
+                } else {
+                    const exists = allEmployees.find(e => e.id === emp.id);
+                    if (exists) {
+                        alert('Mã nhân viên đã tồn tại (trong trình duyệt này).');
+                        return;
+                    }
+                    allEmployees.push(emp);
+                }
+                saveEmployeesToLocal();
+                closeModal();
+                renderEmployees();
+                return;
+            }
+
+            // Khi chạy local với server Node
+            try {
+                const url = editingId ? `${API_URL}/${encodeURIComponent(editingId)}` : API_URL;
+                const method = editingId ? 'PUT' : 'POST';
+
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(emp)
+                });
+
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    alert(data.message || 'Lưu nhân viên thất bại.');
+                    return;
+                }
+
+                closeModal();
+                await loadEmployees();
+            } catch (error) {
+                console.error('Không thể lưu nhân viên:', error);
+                alert('Không thể lưu nhân viên. Vui lòng kiểm tra lại Server.');
+            }
+        };
+
+        function changePage(delta) {
+            currentPage += delta;
+            if (currentPage < 1) currentPage = 1;
+            renderEmployees();
+        }
+
+        document.getElementById('searchInput').addEventListener('input', () => {
+            currentPage = 1;
+            renderEmployees();
+        });
+        document.getElementById('filterDept').addEventListener('change', () => {
+            currentPage = 1;
+            renderEmployees();
+        });
+        document.getElementById('pageSize').addEventListener('change', (e) => {
+            pageSize = Number(e.target.value) || 10;
+            currentPage = 1;
+            renderEmployees();
+        });
+
+        // ======= Recruitment (CRUD, API hoặc localStorage) =======
+        function openRecruitmentModal(id = null) {
+            const modal = document.getElementById('recruitmentModal');
+            const titleEl = document.getElementById('recruitModalTitle');
+            recruitEditingId = id;
+            if (!id) {
+                titleEl.textContent = 'Tạo vị trí tuyển dụng';
+                document.getElementById('recruitmentForm').reset();
+                document.getElementById('recruitHeadcount').value = 1;
+                document.getElementById('recruitLevel').value = 'Nhân viên';
+                document.getElementById('recruitStatus').value = 'Đang tuyển';
+            } else {
+                titleEl.textContent = 'Cập nhật vị trí tuyển dụng';
+                const job = allRecruitments.find(j => j.id === id);
+                if (job) {
+                    document.getElementById('recruitId').value = job.id;
+                    document.getElementById('recruitDept').value = job.dept;
+                    document.getElementById('recruitTitle').value = job.title;
+                    document.getElementById('recruitLevel').value = job.level || 'Nhân viên';
+                    document.getElementById('recruitHeadcount').value = job.headcount || 1;
+                    document.getElementById('recruitDeadline').value = job.deadline || '';
+                    document.getElementById('recruitLocation').value = job.location || 'Hà Nội';
+                    document.getElementById('recruitStatus').value = job.status || 'Đang tuyển';
+                }
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('modal-active');
+        }
+
+        function closeRecruitmentModal() {
+            const modal = document.getElementById('recruitmentModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('modal-active');
+            recruitEditingId = null;
+            document.getElementById('recruitmentForm').reset();
+        }
+
+        async function loadRecruitments() {
+            const body = document.getElementById('recruitmentTableBody');
+            if (!IS_LOCALHOST) {
+                try {
+                    const raw = localStorage.getItem('hr_recruitments') || '[]';
+                    allRecruitments = JSON.parse(raw);
+                } catch {
+                    allRecruitments = [];
+                }
+                renderRecruitments();
+                return;
+            }
+            try {
+                const res = await fetch(RECRUIT_URL);
+                const data = await res.json();
+                allRecruitments = data;
+                renderRecruitments();
+            } catch (error) {
+                console.error('Không thể tải danh sách tuyển dụng:', error);
+                body.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="p-4 text-center text-red-500 text-sm">
+                            Không kết nối được tới Server tuyển dụng.
+                        </td>
+                    </tr>`;
+            }
+        }
+
+        function renderRecruitments() {
+            const body = document.getElementById('recruitmentTableBody');
+            if (!body) return;
+            const search = document.getElementById('recruitSearch').value.trim().toLowerCase();
+            const dept = document.getElementById('recruitFilterDept').value;
+            const statusFilter = document.getElementById('recruitFilterStatus').value;
+
+            const items = allRecruitments.filter(job => {
+                const matchSearch =
+                    !search ||
+                    (job.title || '').toLowerCase().includes(search) ||
+                    (job.id || '').toLowerCase().includes(search);
+                const matchDept = !dept || job.dept === dept;
+                const matchStatus = !statusFilter || job.status === statusFilter;
+                return matchSearch && matchDept && matchStatus;
+            });
+
+            body.innerHTML = '';
+            items.forEach(job => {
+                const status = job.status || 'Đang tuyển';
+                const statusColor =
+                    status === 'Đang tuyển' ? 'bg-emerald-50 text-emerald-700' :
+                    status === 'Tạm dừng' ? 'bg-amber-50 text-amber-700' :
+                    'bg-slate-100 text-slate-700';
+                body.innerHTML += `
+                    <tr class="border-b hover:bg-slate-50">
+                        <td class="p-4">${job.id}</td>
+                        <td class="p-4">${job.title}</td>
+                        <td class="p-4">${job.level || ''}</td>
+                        <td class="p-4">${job.dept}</td>
+                        <td class="p-4">${job.headcount || 1}</td>
+                        <td class="p-4">${job.deadline || ''}</td>
+                        <td class="p-4">
+                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold ${statusColor}">
+                                ${status}
+                            </span>
+                        </td>
+                        <td class="p-4 text-center space-x-2">
+                            <button onclick='openRecruitmentModal(${JSON.stringify(job.id)})' class="inline-flex items-center px-3 py-1 text-xs rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">
+                                <i class="fas fa-pen mr-1"></i>Sửa
+                            </button>
+                            <button onclick='onDeleteRecruitment(${JSON.stringify(job.id)})' class="inline-flex items-center px-3 py-1 text-xs rounded-full bg-rose-100 text-rose-700 hover:bg-rose-200">
+                                <i class="fas fa-trash mr-1"></i>Xóa
+                            </button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        async function onDeleteRecruitment(id) {
+            if (!confirm('Bạn chắc chắn muốn xóa JD này?')) return;
+            if (!IS_LOCALHOST) {
+                allRecruitments = allRecruitments.filter(j => j.id !== id);
+                localStorage.setItem('hr_recruitments', JSON.stringify(allRecruitments));
+                renderRecruitments();
+                return;
+            }
+            try {
+                const res = await fetch(`${RECRUIT_URL}/${encodeURIComponent(id)}`, {
+                    method: 'DELETE'
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    alert(data.message || 'Xóa JD thất bại.');
+                    return;
+                }
+                await loadRecruitments();
+            } catch (error) {
+                console.error('Không thể xóa JD:', error);
+                alert('Không thể xóa JD. Vui lòng kiểm tra lại Server.');
+            }
+        }
+
+        document.getElementById('recruitmentForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const job = {
+                id: document.getElementById('recruitId').value.trim() || undefined,
+                title: document.getElementById('recruitTitle').value.trim(),
+                dept: document.getElementById('recruitDept').value,
+                level: document.getElementById('recruitLevel').value,
+                headcount: Number(document.getElementById('recruitHeadcount').value || 1),
+                deadline: document.getElementById('recruitDeadline').value || null,
+                location: document.getElementById('recruitLocation').value.trim() || 'Hà Nội',
+                status: document.getElementById('recruitStatus').value
+            };
+
+            if (!job.title) {
+                alert('Vui lòng nhập tên vị trí.');
+                return;
+            }
+
+            // Không có backend: lưu vào localStorage
+            if (!IS_LOCALHOST) {
+                if (recruitEditingId) {
+                    const idx = allRecruitments.findIndex(j => j.id === recruitEditingId);
+                    if (idx !== -1) {
+                        allRecruitments[idx] = { ...allRecruitments[idx], ...job, id: allRecruitments[idx].id };
+                    }
+                } else {
+                    let id = job.id;
+                    if (!id) {
+                        const next = allRecruitments.length + 1;
+                        id = `JD-${String(next).padStart(3, '0')}`;
+                    }
+                    if (allRecruitments.find(j => j.id === id)) {
+                        alert('Mã JD đã tồn tại (trong trình duyệt này).');
+                        return;
+                    }
+                    allRecruitments.push({ ...job, id });
+                }
+                localStorage.setItem('hr_recruitments', JSON.stringify(allRecruitments));
+                closeRecruitmentModal();
+                renderRecruitments();
+                return;
+            }
+
+            // Có backend Node
+            try {
+                const url = recruitEditingId ? `${RECRUIT_URL}/${encodeURIComponent(recruitEditingId)}` : RECRUIT_URL;
+                const method = recruitEditingId ? 'PUT' : 'POST';
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(job)
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    alert(data.message || 'Lưu JD thất bại.');
+                    return;
+                }
+                closeRecruitmentModal();
+                await loadRecruitments();
+            } catch (error) {
+                console.error('Không thể lưu JD:', error);
+                alert('Không thể lưu JD. Vui lòng kiểm tra lại Server.');
+            }
+        };
+
+        document.getElementById('recruitSearch').addEventListener('input', renderRecruitments);
+        document.getElementById('recruitFilterDept').addEventListener('change', renderRecruitments);
+        document.getElementById('recruitFilterStatus').addEventListener('change', renderRecruitments);
+
+        // ======= Attendance (CRUD, API hoặc localStorage) =======
+        let attEditingId = null;
+
+        function openAttendanceModal(id = null) {
+            const modal = document.getElementById('attendanceModal');
+            const titleEl = document.getElementById('attModalTitle');
+            attEditingId = id;
+
+            // fill employee select
+            const select = document.getElementById('attEmpId');
+            select.innerHTML = '';
+            allEmployees.forEach(emp => {
+                const opt = document.createElement('option');
+                opt.value = emp.id;
+                opt.textContent = `${emp.id} - ${emp.name}`;
+                select.appendChild(opt);
+            });
+
+            if (!id) {
+                titleEl.textContent = 'Thêm dòng chấm công';
+                document.getElementById('attendanceForm').reset();
+                document.getElementById('attCheckIn').value = '08:30';
+                document.getElementById('attCheckOut').value = '17:30';
+                document.getElementById('attStatus').value = 'Đủ công';
+                const today = new Date().toISOString().slice(0, 10);
+                document.getElementById('attDate').value = today;
+            } else {
+                titleEl.textContent = 'Cập nhật dòng chấm công';
+                const row = allAttendance.find(r => r.id === id);
+                if (row) {
+                    document.getElementById('attDate').value = row.date;
+                    select.value = row.empId;
+                    document.getElementById('attCheckIn').value = row.checkIn || '08:30';
+                    document.getElementById('attCheckOut').value = row.checkOut || '17:30';
+                    document.getElementById('attStatus').value = row.status || 'Đủ công';
+                    document.getElementById('attNote').value = row.note || '';
+                }
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('modal-active');
+        }
+
+        function closeAttendanceModal() {
+            const modal = document.getElementById('attendanceModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('modal-active');
+            attEditingId = null;
+            document.getElementById('attendanceForm').reset();
+        }
+
+        async function loadAttendance() {
+            const body = document.getElementById('attendanceTableBody');
+            if (!IS_LOCALHOST) {
+                try {
+                    const raw = localStorage.getItem('hr_attendance') || '[]';
+                    allAttendance = JSON.parse(raw);
+                } catch {
+                    allAttendance = [];
+                }
+                renderAttendance();
+                return;
+            }
+            try {
+                const res = await fetch(ATTEND_URL);
+                const data = await res.json();
+                allAttendance = data;
+                renderAttendance();
+            } catch (error) {
+                console.error('Không thể tải chấm công:', error);
+                body.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="p-4 text-center text-red-500 text-sm">
+                            Không kết nối được tới Server chấm công.
+                        </td>
+                    </tr>`;
+            }
+        }
+
+        function renderAttendance() {
+            const body = document.getElementById('attendanceTableBody');
+            if (!body) return;
+            const dateFilter = document.getElementById('attFilterDate').value;
+            const search = document.getElementById('attSearchEmp').value.trim().toLowerCase();
+
+            const items = allAttendance.filter(row => {
+                const matchDate = !dateFilter || row.date === dateFilter;
+                const matchSearch =
+                    !search ||
+                    (row.empId || '').toLowerCase().includes(search) ||
+                    (row.empName || '').toLowerCase().includes(search);
+                return matchDate && matchSearch;
+            });
+
+            body.innerHTML = '';
+            items.forEach(row => {
+                const status = row.status || 'Đủ công';
+                const statusColor =
+                    status === 'Đủ công' ? 'bg-emerald-50 text-emerald-700' :
+                    status === 'Nghỉ phép' ? 'bg-amber-50 text-amber-700' :
+                    status === 'Nghỉ không phép' ? 'bg-rose-50 text-rose-700' :
+                    'bg-slate-100 text-slate-700';
+                body.innerHTML += `
+                    <tr class="border-b hover:bg-slate-50">
+                        <td class="p-4">${row.date}</td>
+                        <td class="p-4">${row.empId}</td>
+                        <td class="p-4">${row.empName || ''}</td>
+                        <td class="p-4">${row.checkIn || ''}</td>
+                        <td class="p-4">${row.checkOut || ''}</td>
+                        <td class="p-4">
+                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold ${statusColor}">
+                                ${status}
+                            </span>
+                        </td>
+                        <td class="p-4 text-sm text-slate-600">${row.note || ''}</td>
+                        <td class="p-4 text-center space-x-2">
+                            <button onclick='openAttendanceModal(${JSON.stringify(row.id)})' class="inline-flex items-center px-3 py-1 text-xs rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">
+                                <i class="fas fa-pen mr-1"></i>Sửa
+                            </button>
+                            <button onclick='onDeleteAttendance(${JSON.stringify(row.id)})' class="inline-flex items-center px-3 py-1 text-xs rounded-full bg-rose-100 text-rose-700 hover:bg-rose-200">
+                                <i class="fas fa-trash mr-1"></i>Xóa
+                            </button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        async function onDeleteAttendance(id) {
+            if (!confirm('Bạn chắc chắn muốn xóa dòng chấm công này?')) return;
+            if (!IS_LOCALHOST) {
+                allAttendance = allAttendance.filter(r => r.id !== id);
+                localStorage.setItem('hr_attendance', JSON.stringify(allAttendance));
+                renderAttendance();
+                return;
+            }
+            try {
+                const res = await fetch(`${ATTEND_URL}/${encodeURIComponent(id)}`, {
+                    method: 'DELETE'
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    alert(data.message || 'Xóa chấm công thất bại.');
+                    return;
+                }
+                await loadAttendance();
+            } catch (error) {
+                console.error('Không thể xóa chấm công:', error);
+                alert('Không thể xóa chấm công. Vui lòng kiểm tra lại Server.');
+            }
+        }
+
+        document.getElementById('attendanceForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const empId = document.getElementById('attEmpId').value;
+            const emp = allEmployees.find(e => e.id === empId);
+            const row = {
+                date: document.getElementById('attDate').value,
+                empId,
+                empName: emp ? emp.name : '',
+                checkIn: document.getElementById('attCheckIn').value,
+                checkOut: document.getElementById('attCheckOut').value,
+                status: document.getElementById('attStatus').value,
+                note: document.getElementById('attNote').value.trim()
+            };
+
+            if (!row.date || !row.empId) {
+                alert('Vui lòng chọn ngày và nhân viên.');
+                return;
+            }
+
+            // Không có backend: lưu localStorage
+            if (!IS_LOCALHOST) {
+                if (attEditingId) {
+                    const idx = allAttendance.findIndex(r => r.id === attEditingId);
+                    if (idx !== -1) {
+                        allAttendance[idx] = { ...allAttendance[idx], ...row, id: allAttendance[idx].id };
+                    }
+                } else {
+                    const id = `AT-${Date.now()}`;
+                    allAttendance.push({ ...row, id });
+                }
+                localStorage.setItem('hr_attendance', JSON.stringify(allAttendance));
+                closeAttendanceModal();
+                renderAttendance();
+                return;
+            }
+
+            // Có backend Node
+            try {
+                const url = attEditingId ? `${ATTEND_URL}/${encodeURIComponent(attEditingId)}` : ATTEND_URL;
+                const method = attEditingId ? 'PUT' : 'POST';
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(row)
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    alert(data.message || 'Lưu chấm công thất bại.');
+                    return;
+                }
+                closeAttendanceModal();
+                await loadAttendance();
+            } catch (error) {
+                console.error('Không thể lưu chấm công:', error);
+                alert('Không thể lưu chấm công. Vui lòng kiểm tra lại Server.');
+            }
+        };
+
+        document.getElementById('attFilterDate').addEventListener('change', renderAttendance);
+        document.getElementById('attSearchEmp').addEventListener('input', renderAttendance);
+
+        // ======= Initial load =======
+        (function init() {
+            // Restore auth
+            const savedUser = localStorage.getItem('hr_user');
+            if (savedUser) {
+                try {
+                    currentUser = JSON.parse(savedUser);
+                } catch {
+                    currentUser = null;
+                }
+            }
+            updateAuthUI();
+            switchSection('employees');
+            loadEmployees();
+            loadRecruitments();
+            loadAttendance();
+        })();
+    </script>
+</body>
+</html>

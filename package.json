@@ -1,0 +1,14 @@
+{
+  "name": "hr-management-demo",
+  "version": "1.0.0",
+  "description": "Demo ứng dụng quản lý nhân sự (frontend + backend đơn giản bằng Node/Express).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "mysql2": "^3.19.0"
+  }
+}
